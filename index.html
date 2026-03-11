@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Goal Tracker</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --success: #22c55e;
+            --bg: #f3f4f6;
+            --card: #ffffff;
+            --text: #1f2937;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .tracker-card {
+            background: var(--card);
+            padding: 2rem;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 450px;
+        }
+
+        h2 { margin-top: 0; color: var(--text); font-size: 1.5rem; }
+
+        /* Progress Bar Styling */
+        .progress-container {
+            background: #e5e7eb;
+            border-radius: 999px;
+            height: 20px;
+            margin: 1.5rem 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            background: var(--success);
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+
+        /* List Styling */
+        #milestone-list {
+            list-style: none;
+            padding: 0;
+            margin-bottom: 1.5rem;
+        }
+
+        .milestone-item {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid #f3f4f6;
+            gap: 10px;
+        }
+
+        .milestone-item:last-child { border-bottom: none; }
+
+        .milestone-text { flex-grow: 1; transition: all 0.3s; }
+        
+        .completed .milestone-text {
+            text-decoration: line-through;
+            color: #9ca3af;
+        }
+
+        /* Controls */
+        .input-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        input[type="text"] {
+            flex-grow: 1;
+            padding: 10px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            outline: none;
+        }
+
+        input[type="text"]:focus { border-color: var(--primary); }
+
+        button {
+            padding: 10px 20px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn-delete {
+            background: #fee2e2;
+            color: #ef4444;
+            padding: 4px 8px;
+            font-size: 0.7rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="tracker-card">
+    <h2>🚀 My Big Goal</h2>
+    
+    <div class="progress-container">
+        <div class="progress-bar" id="progress-bar">0%</div>
+    </div>
+
+    <ul id="milestone-list"></ul>
+
+    <div class="input-group">
+        <input type="text" id="milestone-input" placeholder="Next milestone...">
+        <button onclick="addMilestone()">Add</button>
+    </div>
+</div>
+
+<script>
+    const list = document.getElementById('milestone-list');
+    const input = document.getElementById('milestone-input');
+    const progressBar = document.getElementById('progress-bar');
+
+    // Load data on startup
+    let milestones = JSON.parse(localStorage.getItem('myMilestones')) || [];
+
+    function render() {
+        list.innerHTML = '';
+        milestones.forEach((m, index) => {
+            const li = document.createElement('li');
+            li.className = `milestone-item ${m.done ? 'completed' : ''}`;
+            li.innerHTML = `
+                <input type="checkbox" ${m.done ? 'checked' : ''} onchange="toggleMilestone(${index})">
+                <span class="milestone-text">${m.text}</span>
+                <button class="btn-delete" onclick="deleteMilestone(${index})">Delete</button>
+            `;
+            list.appendChild(li);
+        });
+        updateProgress();
+        localStorage.setItem('myMilestones', JSON.stringify(milestones));
+    }
+
+    function addMilestone() {
+        if (!input.value.trim()) return;
+        milestones.push({ text: input.value, done: false });
+        input.value = '';
+        render();
+    }
+
+    function toggleMilestone(index) {
+        milestones[index].done = !milestones[index].done;
+        render();
+    }
+
+    function deleteMilestone(index) {
+        milestones.splice(index, 1);
+        render();
+    }
+
+    function updateProgress() {
+        const total = milestones.length;
+        const checked = milestones.filter(m => m.done).length;
+        const percentage = total === 0 ? 0 : Math.round((checked / total) * 100);
+        
+        progressBar.style.width = percentage + '%';
+        progressBar.innerText = percentage > 5 ? percentage + '%' : '';
+    }
+
+    // Allow "Enter" key to add milestone
+    input.addEventListener("keypress", (e) => {
+        if (e.key === "Enter") addMilestone();
+    });
+
+    // Initial Render
+    render();
+</script>
+
+</body>
+</html>
